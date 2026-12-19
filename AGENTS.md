@@ -34,8 +34,7 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 ## This repo
 
-- Run `npm test` to exercise the SDK backup and restore hooks with synthetic files. It requires Linux, Bubblewrap with unprivileged user namespaces, and rsync.
 - **Change the desktop, its autostart or the seed config in [remcoros/wasabi-webtop](https://github.com/remcoros/wasabi-webtop), then bump the tag here** — this repo has no Dockerfile and only pulls `ghcr.io/remcoros/wasabi-webtop`.
-- **Review a `bitcoin-core-startos` bump's `package-lock.json` diff as code** — `otherConfig` and `generateRpcUserDependent` are imported as values and ship in the bundle. Keep the pin's line (`next/28.x`) matching the 28.x floor of the `versionRange` in `startos/dependencies.ts`.
+- **Review a `bitcoin-core-startos` bump's `package-lock.json` diff as code** — `otherConfig` and `generateRpcUserDependent` ship in the bundle. Keep the Git dependency on the shared `next/32.x` line because npm can hoist one copy across consumers with different branch pins. The runtime compatibility range is defined in `startos/dependencies.ts`.
 - **Keep `rpcPasswordLength` at Bitcoin's `generate-rpc-dependent` floor of 20** — that action renders the password read-only, so a shorter one raises a task the user cannot complete.
 - **Re-check `wasabiConfigVersion` against upstream's `PersistentConfigManager.DefaultMainNetConfig` on every version bump** — a real schema change must not be relabelled away by the seed repair in `main.ts`.

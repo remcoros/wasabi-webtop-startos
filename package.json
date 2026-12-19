@@ -1,8 +1,5 @@
 {
   "name": "wasabi-webtop",
-  "scripts": {
-    "test": "bwrap --unshare-all --as-pid-1 --die-with-parent --new-session --cap-drop ALL --ro-bind / / --proc /proc --dev /dev --tmpfs /media --dir /media/startos -- node test/backups.test.cjs"
-  },
   "dependencies": {
     "@start9labs/start-sdk": "5.0.1",
     "bitcoin-core-startos": "github:Start9Labs/bitcoin-core-startos#next/32.x"

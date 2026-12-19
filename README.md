@@ -187,7 +187,9 @@ The `userdir` sync excludes these paths in both directions:
 
 The next backup to a target removes old copies of these caches from that target. StartOS restores with the package version stored in the backup, so an older backup can still restore the caches it captured.
 
-After restoring a backup made with these exclusions, Wasabi resyncs compact block filters and downloads blocks as needed. If the restored settings use a local Bitcoin node, it must be installed and accept the restored RPC credential. If Bitcoin rejects it, rerun **Create RPC credentials for Wasabi** on Bitcoin's page.
+After restoring a backup made with these exclusions, Wasabi downloads the compact block filters again and fetches blocks as needed. It loads confirmed history from the restored transaction store and resumes scanning from each wallet's last synchronized height. A wallet finishes loading once it has processed filters up to the chain tip.
+
+If the restored settings use the managed local Bitcoin connection, Bitcoin must be installed and accept the restored RPC credential. If Bitcoin rejects it, **Create RPC credentials for Wasabi** reappears automatically on Bitcoin's page once its RPC is ready. Run the task to register the credential.
 
 ## Limitations and Differences
 

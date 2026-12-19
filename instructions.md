@@ -58,7 +58,7 @@ Turning on **Enable JSON-RPC** in Settings publishes a second interface for driv
 
 ## Backups and restore
 
-Backups keep your wallets, labels, settings, and transaction history. After restoring a backup made with the cache exclusions, give Wasabi time to sync its compact block filters again. It downloads blocks as needed while scanning your wallets. Backups made by older versions can still contain these caches.
+Backups keep your wallets, labels, settings, and transaction history. They skip downloaded blocks and compact block filters. After a restore, give Wasabi time to sync its filters. Your wallets finish loading once the scan catches up to the chain tip.
 
 ## Limitations
 
