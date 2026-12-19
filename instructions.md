@@ -56,6 +56,10 @@ Shows the desktop's username and password, ready to copy. Use it if your browser
 
 Turning on **Enable JSON-RPC** in Settings publishes a second interface for driving Wasabi from scripts, protected by the RPC username and password you set there. Most people do not need it. An address you reached JSON-RPC through on StartOS 0.3.5 does not carry over: add one to the **JSON-RPC** interface.
 
+## Backups and restore
+
+Backups keep your wallets, labels, settings, and transaction history. After restoring a backup made with the cache exclusions, give Wasabi time to sync its compact block filters again. It downloads blocks as needed while scanning your wallets. Backups made by older versions can still contain these caches.
+
 ## Limitations
 
 - **USB devices are not available**, so hardware wallets — Coldcard, Trezor, Ledger and the rest — cannot be used here.
