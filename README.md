@@ -79,7 +79,7 @@ Two volumes, and only one of them matters. All wallet state lives on `userdir`.
 | `userdir` | `/config`    | The desktop user's home — **wallet files, keys, coin labels, Wasabi config** |
 | `main`    | `/root/data` | This package's own settings file only; the application never reads it        |
 
-Inside `userdir`, Wasabi keeps everything under `.walletwasabi/client/`: `Wallets/` (the wallet files, which hold the keys), `Config.json`, `UiConfig.json`, `BitcoinStore/` (a rebuildable cache of block filters and known transactions), and logs.
+Inside `userdir`, Wasabi keeps its wallet files and keys under `.walletwasabi/client/Wallets/` and its settings in `Config.json` and `UiConfig.json`. Each network directory under `BitcoinStore/` holds downloaded blocks, compact block filters, and the transaction store.
 
 Note that the container image's entrypoint rewrites `/config/.config/openbox/autostart` on every start, so a hand-edited desktop autostart does not survive a restart. That is the image's behavior, not this package's.
 
@@ -103,7 +103,7 @@ The seeded `Config.json` is also repaired at that moment: the image stamps it wi
 
 **Re-asserted on every start, unconditionally**: in `UiConfig.json`, `Oobe` (so the onboarding wizard does not reappear) and `WindowState` (`Maximized`, because the window manager's own fullscreen glitches Wasabi's rendering — a window that renders incorrectly rather than merely slowly is usually a stale `WindowState`, and restarting the service puts it back). Every other UI preference — dark mode, fee target, autocopy, the last selected wallet — is seeded once and then yours.
 
-Wasabi writes both files with a UTF-8 byte-order mark, which the JSON models cannot parse, so the package strips it in the container before each merge. A hand edit that keeps the file valid JSON survives; one that corrupts it does not — and that failure is the worst-presenting one this package has. The service sits in "starting" with no error banner, an empty status field, and **nothing at all in the service logs**, because the parse happens before the container starts; StartOS simply retries every ten seconds forever. The only message is on the host, in `journalctl -u startd`, as a `SyntaxError` from `JSON.parse`. Both files are under `.walletwasabi/client/` on the `userdir` volume: fix the JSON and the next attempt succeeds, or delete the file and let the package re-seed and repair it.
+Wasabi writes both files with a UTF-8 byte-order mark. The package strips it before merging settings. When a file being merged contains invalid JSON, the SDK copies it to a timestamped `*.unparseable-*` file beside the original. The package can rewrite `UiConfig.json` with its two managed settings. A malformed `Config.json` still blocks startup when **Apply Settings On Startup** is on because the merge needs a valid `ConfigVersion`. To recover, repair the JSON under `.walletwasabi/client/` on `userdir`, or move the invalid `Config.json` aside to let the package seed a fresh copy.
 
 ## Dependencies
 
@@ -177,11 +177,19 @@ Any HTTP response counts as healthy, including the `401` that Basic Auth returns
 
 ## Backups and Restore
 
-Both volumes are copied wholesale — `sdk.Backups.ofVolumes('main', 'userdir')` — with nothing excluded and no dump step. **The wallet files and keys under `userdir` are captured**, along with coin labels and every Wasabi preference, and so is the package's own settings file.
+Backups incrementally copy all of `main` and the persistent desktop and wallet data on `userdir`. They preserve the desktop credentials, wallet files, keys, coin labels, Wasabi preferences, and the transaction store.
 
-Nothing is excluded, which means the block-filter and transaction cache under `.walletwasabi/client/BitcoinStore/` is in the backup too. It is rebuildable and inflates the archive; the image ships a `.backupignore` naming it, but that file is a convention of other backup systems and StartOS does not read it, so it has no effect here.
+The `userdir` sync excludes these paths in both directions:
 
-A restored instance is usable immediately: the same desktop credentials, the same wallets, the same labels. If it was using a local node, that node must be installed and must still accept the RPC credential in the restored settings file — if it does not, the credential task re-raises on Bitcoin's page once Bitcoin's RPC is up, and clears once you run it.
+- `/.walletwasabi/client/BitcoinStore/*/Blocks/` (downloaded blocks)
+- `/.walletwasabi/client/BitcoinStore/*/IndexStore/` (compact block filters)
+- `/.cache/` (desktop cache)
+
+The next backup to a target removes old copies of these caches from that target. StartOS restores with the package version stored in the backup, so an older backup can still restore the caches it captured.
+
+After restoring a backup made with these exclusions, Wasabi downloads the compact block filters again and fetches blocks as needed. It loads confirmed history from the restored transaction store and resumes scanning from each wallet's last synchronized height. A wallet finishes loading once it has processed filters up to the chain tip.
+
+If the restored settings use the managed local Bitcoin connection, Bitcoin must be installed and accept the restored RPC credential. If Bitcoin rejects it, **Create RPC credentials for Wasabi** reappears automatically on Bitcoin's page once its RPC is ready. Run the task to register the credential.
 
 ## Limitations and Differences
 
